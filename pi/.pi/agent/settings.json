@@ -4,16 +4,16 @@
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.2-astra",
   "defaultThinkingLevel": "medium",
-  "packages": [
-    "npm:pi-ssh",
-    "npm:pi-web-access",
-    "npm:pi-telebridge"
-  ],
   "defaultTools": [
     "+codemode"
   ],
+  "packages": [
+    "npm:pi-ssh",
+    "npm:pi-web-access",
+    "npm:pi-telebridge",
+    "npm:pi-open-code-review"
+  ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
-  },
-  "hideThinkingBlock": false
+  }
 }
