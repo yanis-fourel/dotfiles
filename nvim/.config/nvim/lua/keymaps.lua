@@ -74,3 +74,20 @@ vim.keymap.set("n", "<leader><leader>re", "yiw:%s///g<c-F>hhhhpla")
 vim.keymap.set("i", "<C-z>", "<cmd>normal zz<CR>")
 
 vim.api.nvim_create_user_command("UnicodeFix", [[%s/\\u\(\x\{4\}\)/\=nr2char('0x'.submatch(1),1)/g]], {})
+
+vim.keymap.set("x", "*", function()
+	local anchor = vim.fn.getpos("v")
+	local cursor = vim.fn.getpos(".")
+	local first = math.min(anchor[2], cursor[2])
+	local last = math.max(anchor[2], cursor[2])
+	local path = vim.fn.expand("%:.")
+	local lines = vim.fn.getregion(anchor, cursor, {
+		type = vim.fn.mode(),
+		exclusive = vim.o.selection == "exclusive",
+	})
+
+	table.insert(lines, 1, ("%s:%d~%d\n```"):format(path, first, last))
+	table.insert(lines, "```")
+	vim.cmd("normal! y")
+	vim.fn.setreg("+", table.concat(lines, "\n"), "v")
+end, { desc = "Copy relative path, line range, and selection" })
