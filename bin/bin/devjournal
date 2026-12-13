@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
+set -e
 
-session_name="devjournal"
-vault_dir="$HOME/vault"
-
-waybar_w=56
-# floating_rules="[float; move $waybar_w 0; size monitor_w-$waybar_w monitor_h; rounding 16; bordersize 3; ]"
-floating_rules="[float; center; size monitor_w*0.8 monitor_h*0.9; rounding 32; bordersize 10; ]"
-
-if tmux has-session -t="$session_name" 2>/dev/null; then
-    hyprctl dispatch exec "$floating_rules kitty tmux attach -t $session_name"
-    exit 0
+session_name=devjournal
+if ! tmux has-session -t "=$session_name" 2>/dev/null; then
+    tmux new-session -ds "$session_name" -c "$HOME/vault"
+    tmux send-keys -t "=$session_name:" 'nvim -c "ObsidianDailies"' Enter
 fi
 
-tmux new-session -ds "$session_name" -c "$vault_dir"
-tmux send-keys -t "$session_name" 'nvim -c "ObsidianDailies"' Enter
-hyprctl dispatch exec "$floating_rules kitty tmux attach -t $session_name"
+# Journal-only palette from ~/.config/quickshell/shell.qml.
+rose=ff6b9d
+terminal="kitty -o foreground=#f0e6eb -o cursor=#$rose"
+terminal+=" -o selection_background=#$rose -o selection_foreground=#0a0e18 -o window_padding_width=12"
+
+exec hyprctl dispatch "hl.dsp.exec_cmd('$terminal tmux attach -t =$session_name', {
+    float = true, center = true, size = 'monitor_w*0.8 monitor_h*0.9',
+    rounding = 16, border_size = 2, border_color = 'rgb($rose)'
+})"
