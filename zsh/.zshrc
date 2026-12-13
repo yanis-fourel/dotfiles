@@ -124,6 +124,8 @@ export VISUAL=nvim
 export SUDO_EDITOR="nvim --noplugin"
 path=($HOME/bin/ $path)
 path=($HOME/.bun/bin $path)
+path=($HOME/.local/bin $path)
+
 
 
 secrets_dir="${HOME}/.config/secrets"
