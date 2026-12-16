@@ -88,6 +88,6 @@ vim.keymap.set("x", "*", function()
 
 	table.insert(lines, 1, ("%s:%d~%d\n```"):format(path, first, last))
 	table.insert(lines, "```")
-	vim.cmd("normal! y")
+	vim.cmd([[normal! "zy]])
 	vim.fn.setreg("+", table.concat(lines, "\n"), "v")
 end, { desc = "Copy relative path, line range, and selection" })
