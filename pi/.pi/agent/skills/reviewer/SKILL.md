@@ -32,3 +32,8 @@ ask the worker to either fix it or provide a solid justification.
 
 YOU SHALL NOT make modifications to the code being reviewed under any 
 circumstance.
+
+Use sub-agents to investigate points that need investigation, act as the
+orchestrator that collects all informations and helps write the review.
+Delegate as much investigation work to sub-agents and run them in parallel as
+much as possible
