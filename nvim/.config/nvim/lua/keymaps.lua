@@ -3,6 +3,20 @@
 vim.opt.hlsearch = true
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
 
+-- Visual wrapping (window-local)
+vim.keymap.set("n", "[ow", "<cmd>setlocal wrap<CR>", { desc = "Enable visual wrap" })
+vim.keymap.set("n", "]ow", "<cmd>setlocal nowrap<CR>", { desc = "Disable visual wrap" })
+vim.keymap.set("n", "yow", "<cmd>setlocal wrap!<CR>", { desc = "Toggle visual wrap" })
+
+-- Hard wrapping at 80 columns (buffer-local)
+vim.keymap.set("n", "[o8", "<cmd>setlocal tw=80 fo+=t<CR>", { desc = "Enable hard wrap at 80 columns" })
+vim.keymap.set("n", "]o8", "<cmd>setlocal tw=0<CR>", { desc = "Disable hard wrap" })
+vim.keymap.set("n", "yo8", function()
+	local enabled = vim.bo.textwidth == 80 and vim.bo.formatoptions:find("t")
+	vim.cmd(enabled and "setlocal tw=0" or "setlocal tw=80 fo+=t")
+	print("Hard wrap: " .. (enabled and "off" or "80 columns"))
+end, { desc = "Toggle hard wrap at 80 columns" })
+
 -- Diagnostic keymaps
 vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, { desc = "Show diagnostic [E]rror messages" })
 vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, { desc = "Open diagnostic [Q]uickfix list" })
