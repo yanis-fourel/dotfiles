@@ -12,7 +12,10 @@ return {
 		},
 		{ "nvim-telescope/telescope-ui-select.nvim" },
 		{ "nvim-tree/nvim-web-devicons", enabled = vim.g.have_nerd_font },
-		"LinArcX/telescope-env.nvim",
+		{ -- Pin the original commit on a fork; the upstream repository is gone.
+			"tylerw/telescope-env.nvim",
+			commit = "00a703cc7b713cdda0a981d88fddf3ce25502af5",
+		},
 	},
 	config = function()
 		-- [[ Configure Telescope ]]
