@@ -97,16 +97,16 @@ hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(launcher))
 hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd("screenshot.sh"))
 hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + J", hl.dsp.exec_cmd("devjournal"))
-hl.bind(mainMod .. " + A", function()
-    -- Brave opens new tabs in its most recently focused browser window.
-    local brave
-    for _, window in ipairs(hl.get_windows({ class = "brave-browser", mapped = true })) do
-        if not brave or window.focus_history_id < brave.focus_history_id then
-            brave = window
-        end
-    end
-    hl.dispatch(hl.dsp.focus(brave and { window = brave } or { workspace = 1 }))
-    hl.exec_cmd("brave https://chatgpt.com")
+hl.bind(mainMod .. " + P", function()
+	-- Brave opens new tabs in its most recently focused browser window.
+	local brave
+	for _, window in ipairs(hl.get_windows({ class = "brave-browser", mapped = true })) do
+		if not brave or window.focus_history_id < brave.focus_history_id then
+			brave = window
+		end
+	end
+	hl.dispatch(hl.dsp.focus(brave and { window = brave } or { workspace = 1 }))
+	hl.exec_cmd("brave https://chatgpt.com")
 end)
 -- Desktop-agent panic key: abort tracked Pi runs and stop hypruse input.
 hl.bind(mainMod .. " + SHIFT + BackSpace", hl.dsp.exec_cmd("python3 ~/.config/quickshell/scripts/hypruse_activity.py stop"), { locked = true })
