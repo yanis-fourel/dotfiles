@@ -3,8 +3,7 @@ set -e
 
 session_name=devjournal
 if ! tmux has-session -t "=$session_name" 2>/dev/null; then
-    tmux new-session -ds "$session_name" -c "$HOME/vault"
-    tmux send-keys -t "=$session_name:" 'nvim -c "ObsidianDailies"' Enter
+    tmux new-session -ds "$session_name" -c "$HOME/vault" nvim -c 'Obsidian dailies'
 fi
 
 # Journal-only palette from ~/.config/quickshell/shell.qml.

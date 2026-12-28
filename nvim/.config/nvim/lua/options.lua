@@ -59,9 +59,6 @@ vim.opt.scrolloff = 10
 vim.opt.title = true
 vim.opt.wrap = false
 vim.opt.linebreak = true
--- Do I Need that?
--- vim.opt.undodir = os.getenv("HOME") .. "/.nvim_undodir"
-vim.opt.undofile = true
 vim.opt.laststatus = 3
 vim.opt.colorcolumn = "80"
 

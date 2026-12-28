@@ -4,23 +4,19 @@ return {
 		{ "mason-org/mason.nvim", opts = {} },
 		"neovim/nvim-lspconfig",
 	},
-	opts = {
-		automatic_enable = true,
-		ensure_installed = {},
-	},
-	config = function(_, opts)
-		require("mason-lspconfig").setup(opts)
-
-		local map = function(keys, func, desc)
-			vim.keymap.set("n", keys, func, { buffer = 0, desc = "LSP: " .. desc })
-		end
+	config = function()
+		require("mason-lspconfig").setup()
 
 		vim.api.nvim_create_autocmd("LspAttach", {
 			group = vim.api.nvim_create_augroup("lsp-keymaps", { clear = true }),
 			callback = function(event)
+				local function map(keys, func, desc)
+					vim.keymap.set("n", keys, func, { buf = event.buf, desc = "LSP: " .. desc })
+				end
+
 				map("ga", function()
 					require("telescope.builtin").diagnostics({ severity = 1, root_dir = true })
-				end, "Goto lsp error+warn list")
+				end, "Goto lsp error list")
 
 				map("gq", function()
 					require("telescope.builtin").diagnostics({ severity = 2, root_dir = true })
@@ -45,67 +41,36 @@ return {
 			end,
 		})
 
-		-- Helper: prefer project-local uv-managed binaries
-		local function get_ruff_cmd()
-			local project_venv = vim.fn.getcwd() .. "/.venv/bin/ruff"
-			if vim.fn.executable(project_venv) == 1 then
-				return { project_venv, "server" }
-			end
-			return { "ruff", "server" } -- fallback to mason/global
-		end
-
-		local function get_basedpyright_cmd()
-			local project_venv = vim.fn.getcwd() .. "/.venv/bin/basedpyright-langserver"
-			if vim.fn.executable(project_venv) == 1 then
-				return { project_venv, "--stdio" }
-			end
-			return { "basedpyright-langserver", "--stdio" }
-		end
-
-		-- Define configs (this replaces the old .setup() calls)
+		local python = require("lspconf.python")
 		vim.lsp.config("ruff", {
-			cmd = get_ruff_cmd(),
-			offset_encoding = "utf-8",
-			on_attach = function(client, bufnr)
-				-- Optional: let basedpyright handle hover if you prefer
-				-- client.server_capabilities.hoverProvider = false
-			end,
+			root_markers = python.root_markers,
+			cmd = python.server("ruff", "server"),
 		})
 
 		vim.lsp.config("basedpyright", {
-			cmd = get_basedpyright_cmd(),
-			offset_encoding = "utf-8",
+			root_markers = python.root_markers,
+			cmd = python.server("basedpyright-langserver", "--stdio"),
+			before_init = function(_, config)
+				local interpreter = python.venv_bin(config.root_dir, "python")
+				if interpreter then
+					config.settings.python = { pythonPath = interpreter }
+				end
+			end,
 			settings = {
 				basedpyright = {
 					analysis = {
-						autoSearchPaths = true,
 						diagnosticMode = "workspace",
-						useLibraryCodeForTypes = true,
-						typeCheckingMode = "standard", -- "strict" / "basic" / "off"
-						-- Use venv from nvim's cwd if it exists
-						venvPath = ".",
-						venv = ".venv",
+						typeCheckingMode = "standard",
 					},
 				},
 			},
 		})
 
-		vim.lsp.config("ts_ls", {
-			settings = {
-				typescript = {
-					preferences = {
-						organizeImports = true,
-					},
-				},
-			},
-		})
-
-		-- zls: use system binary if available (e.g. from nix shell), skip if not found
-		if vim.fn.executable("zls") == 1 then
-			vim.lsp.config("zls", {
-				cmd = { "zls" },
-			})
-			vim.lsp.enable("zls")
+		-- System language servers aren't auto-enabled by Mason.
+		for _, server in ipairs({ "clangd", "zls" }) do
+			if vim.fn.executable(server) == 1 then
+				vim.lsp.enable(server)
+			end
 		end
 
 		vim.lsp.config("ada_language_server", {

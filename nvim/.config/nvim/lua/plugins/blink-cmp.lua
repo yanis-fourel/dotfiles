@@ -3,7 +3,7 @@ return {
 	event = "InsertEnter",
 	version = "1.*",
 	dependencies = {
-		-- Snippet Engine & friendly-snippets (exactly like before)
+		-- Snippet Engine & friendly-snippets
 		{
 			"L3MON4D3/LuaSnip",
 			build = (function()
@@ -12,18 +12,16 @@ return {
 				end
 				return "make install_jsregexp"
 			end)(),
-			dependencies = {
-				{
-					"rafamadriz/friendly-snippets",
-				config = function()
-					require("luasnip.loaders.from_vscode").lazy_load()
-					require("luasnip.loaders.from_lua").lazy_load({ paths = { vim.fn.stdpath("config") .. "/lua/snippets" } })
-				end,
-				},
-			},
+			dependencies = { "rafamadriz/friendly-snippets" },
+			config = function()
+				require("luasnip.loaders.from_vscode").lazy_load()
+				require("luasnip.loaders.from_lua").lazy_load({
+					paths = { vim.fn.stdpath("config") .. "/lua/snippets" },
+				})
+			end,
 		},
 
-		-- Lua dev environment (exactly like before)
+		-- Lua dev environment
 		{
 			"folke/lazydev.nvim",
 			ft = "lua",
@@ -34,7 +32,6 @@ return {
 			},
 		},
 		{ "Bilal2453/luvit-meta", lazy = true },
-		{ "saghen/blink.compat", version = "*", lazy = true, opts = {} },
 	},
 
 	opts = {
@@ -72,32 +69,7 @@ return {
 		snippets = { preset = "luasnip" }, -- native LuaSnip support, no extra cmp_luasnip needed
 
 		sources = {
-			default = {
-				"lsp",
-				"path",
-				"snippets",
-				"buffer",
-				"obsidian",
-				"obsidian_new",
-				"obsidian_tags",
-			},
-			providers = {
-				obsidian = {
-					name = "obsidian",
-					module = "blink.compat.source",
-					opts = { name = "obsidian" },
-				},
-				obsidian_new = {
-					name = "obsidian_new",
-					module = "blink.compat.source",
-					opts = { name = "obsidian_new" },
-				},
-				obsidian_tags = {
-					name = "obsidian_tags",
-					module = "blink.compat.source",
-					opts = { name = "obsidian_tags" },
-				},
-			},
+			default = { "lsp", "path", "snippets", "buffer" },
 		},
 	},
 }

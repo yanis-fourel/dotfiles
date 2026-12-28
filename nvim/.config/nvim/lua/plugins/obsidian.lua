@@ -1,32 +1,35 @@
 return {
-	"epwalsh/obsidian.nvim",
-	version = "*", -- recommended, use latest release instead of latest commit
-	lazy = true,
+	"obsidian-nvim/obsidian.nvim",
+	version = "*",
 	ft = "markdown",
-	cmd = { "ObsidianDailies", "ObsidianToday", "ObsidianQuickSwitch" },
-	dependencies = {
-		-- Required.
-		"nvim-lua/plenary.nvim",
-	},
+	cmd = "Obsidian",
+	dependencies = { "nvim-telescope/telescope.nvim" },
 	keys = {
-		{ "<leader>f<leader>", "<cmd>ObsidianDailies<CR>", desc = "Obsidian [D]ailies" },
-		{ "<leader>fo", "<cmd>ObsidianQuickSwitch<CR>", desc = "Find [O]bsidian notes" },
+		{ "<leader>f<leader>", "<cmd>Obsidian dailies<CR>", desc = "Obsidian [D]ailies" },
+		{ "<leader>fo", "<cmd>Obsidian quick_switch<CR>", desc = "Find [O]bsidian notes" },
 	},
 	opts = {
+		legacy_commands = false,
+		picker = { name = "telescope.nvim" },
 		workspaces = {
-			{
-				name = "vault",
-				path = "~/vault",
-			},
+			{ name = "vault", path = "~/vault" },
 		},
-		ui = {
-			enable = false, -- already have nice markdown preview
-		},
+		ui = { enable = false },
+		note_id_func = function(title, dir)
+			-- Keep the title verbatim, but don't overwrite a note with the same name.
+			local base = title or "Untitled"
+			local id = base
+			local n = 2
+			while dir and (dir / (id .. ".md")):exists() do
+				id = base .. " " .. n
+				n = n + 1
+			end
+			return id
+		end,
 		daily_notes = {
 			folder = "daily/",
-			date_format = "%Y-%m-%d",
+			date_format = "YYYY-MM-DD",
 			default_tags = { "daily" },
-			template = nil,
 		},
 	},
 }

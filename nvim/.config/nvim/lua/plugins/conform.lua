@@ -1,10 +1,8 @@
-local find_ruff_cmd = function()
-	local local_ruff = vim.fn.getcwd() .. "/.venv/bin/ruff"
-	if vim.fn.executable(local_ruff) == 1 then
-		return local_ruff
-	else
-		return "ruff"
-	end
+local python = require("lspconf.python")
+
+local function find_ruff_cmd(_, ctx)
+	local root = vim.fs.root(ctx.buf, python.root_markers)
+	return python.venv_bin(root, "ruff") or "ruff"
 end
 
 return {
@@ -23,8 +21,6 @@ return {
 
 		format_on_save = {
 			timeout_ms = 1000,
-			lsp_fallback = false,
-			async = false,
 		},
 
 		formatters = {
