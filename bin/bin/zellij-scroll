@@ -9,7 +9,7 @@ command=$(zellij action list-panes --json | jq -r --argjson id "$ZELLIJ_PANE_ID"
 ')
 program=${command%% *}
 
-if [[ ${program##*/} =~ ^g?(view|n?vim?x?)(diff)?$ ]]; then
+if [[ ${program##*/} == pi || ${program##*/} =~ ^g?(view|n?vim?x?)(diff)?$ ]]; then
     exec zellij action send-keys --pane-id "$ZELLIJ_PANE_ID" "Ctrl u"
 fi
 
