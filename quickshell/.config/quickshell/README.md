@@ -3,7 +3,7 @@
 A small horizontal Quickshell replacement for the previous Waybar setup. It provides:
 
 - Hyprland workspaces and active submap
-- Japanese date/time and a clickable month calendar
+- Japanese date/time and a clickable calendar (scroll through continuous weeks or use the arrows to jump one month at a time)
 - PipeWire volume (click opens floating `pavucontrol`, scroll changes volume)
 - iwd Wi-Fi status with SSID on hover, direct floating `impala` on click, and a generic default-route fallback
 - a graphical system-resource panel with usage bars, CPU/load/temperature, RAM/swap, and top-process cards

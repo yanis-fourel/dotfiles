@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 
@@ -6,14 +8,10 @@ PopupWindow {
 
     required property var anchorItem
     property date today: new Date()
-    property int viewYear: today.getFullYear()
-    property int viewMonth: today.getMonth()
-
-    readonly property var monthNames: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"]
+    // Let the middle of the visible weeks determine the heading and arrow targets.
+    readonly property date viewDate: weeks.dateAt(weeks.topIndex + weeks.visibleWeeks / 2)
     readonly property var weekdays: ["月", "火", "水", "木", "金", "土", "日"]
-    // JavaScript uses Sunday=0; convert it to a Monday-first index.
-    readonly property int firstWeekday: (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7
-    readonly property int daysInMonth: new Date(viewYear, viewMonth + 1, 0).getDate()
+    readonly property int dayWidth: 36
 
     implicitWidth: 294
     implicitHeight: 300
@@ -25,16 +23,16 @@ PopupWindow {
     anchor.gravity: Edges.Bottom
     anchor.margins.top: 5
 
-    function stepMonth(delta) {
-        const target = new Date(viewYear, viewMonth + delta, 1)
-        viewYear = target.getFullYear()
-        viewMonth = target.getMonth()
+    function stepMonth(delta, from = viewDate) {
+        const first = new Date(from.getFullYear(), from.getMonth() + delta, 1)
+        // Start on the Monday of the week containing the first of the month.
+        first.setDate(1 - (first.getDay() + 6) % 7)
+        weeks.startAt(first)
     }
 
     function resetToToday() {
         today = new Date()
-        viewYear = today.getFullYear()
-        viewMonth = today.getMonth()
+        stepMonth(0, today)
     }
 
     onVisibleChanged: if (visible) resetToToday()
@@ -57,7 +55,7 @@ PopupWindow {
 
                 Text {
                     anchors.centerIn: parent
-                    text: root.viewYear + "年 " + root.monthNames[root.viewMonth]
+                    text: Qt.formatDate(root.viewDate, "yyyy年 M月")
                     color: "#f0e6eb"
                     font.family: "Comic Code Ligatures"
                     font.pixelSize: 13
@@ -83,17 +81,15 @@ PopupWindow {
                 }
             }
 
-            Grid {
-                width: parent.width
-                columns: 7
-                rowSpacing: 3
-                columnSpacing: 3
+            Row {
+                id: weekdayRow
+                spacing: 3
 
                 Repeater {
                     model: root.weekdays
                     Text {
                         required property string modelData
-                        width: 35
+                        width: root.dayWidth
                         height: 21
                         text: modelData
                         horizontalAlignment: Text.AlignHCenter
@@ -103,29 +99,73 @@ PopupWindow {
                         font.pixelSize: 10
                     }
                 }
+            }
 
-                Repeater {
-                    model: 42
-                    Rectangle {
-                        required property int index
-                        readonly property int day: index - root.firstWeekday + 1
-                        readonly property bool validDay: day >= 1 && day <= root.daysInMonth
-                        readonly property bool isToday: validDay
-                                                        && root.viewYear === root.today.getFullYear()
-                                                        && root.viewMonth === root.today.getMonth()
-                                                        && day === root.today.getDate()
-                        width: 35
-                        height: 29
-                        radius: 7
-                        color: isToday ? "#ff6b9d" : "transparent"
+            ListView {
+                id: weeks
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: parent.validDay ? parent.day : ""
-                            color: parent.isToday ? "#0a0e18" : "#f0e6eb"
-                            font.family: "Comic Code Ligatures"
-                            font.pixelSize: 11
-                            font.bold: parent.isToday
+                readonly property int visibleWeeks: 6
+                readonly property int weekHeight: 32
+                readonly property int homeIndex: 520
+                readonly property int topIndex: Math.round((contentY - originY) / weekHeight)
+                property date homeMonday: root.today
+
+                width: parent.width
+                height: visibleWeeks * weekHeight
+                clip: true
+                model: 2 * homeIndex + visibleWeeks
+                reuseItems: true
+                snapMode: ListView.SnapToItem
+                boundsBehavior: Flickable.StopAtBounds
+
+                function dateAt(week, day = 0) {
+                    const date = new Date(homeMonday)
+                    date.setDate(date.getDate() + (week - homeIndex) * 7 + day)
+                    return date
+                }
+
+                function startAt(monday) {
+                    cancelFlick()
+                    homeMonday = monday
+                    positionViewAtIndex(homeIndex, ListView.Beginning)
+                }
+
+                // Recenter between gestures without changing the visible dates.
+                onMovementEnded: {
+                    if (Math.abs(topIndex - homeIndex) > homeIndex / 2)
+                        startAt(dateAt(topIndex))
+                }
+
+                delegate: Row {
+                    id: week
+                    required property int index
+                    height: weeks.weekHeight
+                    spacing: weekdayRow.spacing
+
+                    Repeater {
+                        model: 7
+                        Rectangle {
+                            id: cell
+                            required property int index
+                            readonly property date day: weeks.dateAt(week.index, index)
+                            readonly property bool isFirst: day.getDate() === 1
+                            readonly property bool isToday: day.toDateString() === root.today.toDateString()
+                            readonly property bool inMonth: day.getMonth() === root.viewDate.getMonth()
+
+                            width: root.dayWidth
+                            height: 29
+                            radius: 7
+                            color: isToday ? "#ff6b9d" : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: cell.isFirst ? Qt.formatDate(cell.day, "M月d") : cell.day.getDate()
+                                color: cell.isToday ? "#0a0e18" : cell.isFirst ? "#ff6b9d"
+                                      : cell.inMonth ? "#f0e6eb" : "#a99da5"
+                                font.family: "Comic Code Ligatures"
+                                font.pixelSize: cell.isFirst ? 10 : 11
+                                font.bold: cell.isToday || cell.isFirst
+                            }
                         }
                     }
                 }
