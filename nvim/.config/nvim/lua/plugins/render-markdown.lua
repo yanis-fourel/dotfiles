@@ -1,3 +1,38 @@
+-- Pipetable's arrow and hjkl mappings pass only a direction, ignoring the count.
+local function enable_table_counts()
+	local nav = require("pipetable.navigate")
+	local move_col, move_row = nav.move_col, nav.move_row
+
+	nav.move_col = function(buf, step)
+		move_col(buf, step * vim.v.count1)
+	end
+
+	nav.move_row = function(buf, step, selecting)
+		local count = vim.v.count1
+		if count == 1 then
+			return move_row(buf, step, selecting)
+		end
+
+		-- Native j/k follows relative numbers, including folds but not virtual borders.
+		local state = require("pipetable.state").get(buf)
+		local tbl = state.tables[state.active.ti]
+		vim.cmd.normal({ count .. (step < 0 and "k" or "j"), bang = true })
+		local line = vim.fn.line(".") - 1
+		if not selecting and (line < tbl.range[1] or line > tbl.range[2]) then
+			-- Sync the new location now, even if the previous table move is still pending.
+			state.internal_move = false
+			return require("pipetable.manager").on_cursor(buf)
+		end
+
+		-- The Markdown separator has a line number but no selectable cells.
+		if line == tbl.delim_lnum then
+			line = line + step
+		end
+		local row = nav.row_index_for_lnum(tbl, line)
+		move_row(buf, row - state.active.row, selecting)
+	end
+end
+
 return {
 	{
 		"MeanderingProgrammer/render-markdown.nvim",
@@ -14,8 +49,14 @@ return {
 	{
 		"dominic-righthere/markdown-pipetable.nvim",
 		ft = "markdown",
-		main = "pipetable",
-		opts = {},
+		opts = {
+			-- Let the window width limit the table instead of capping each column at 40.
+			column = { max_width = math.huge },
+		},
+		config = function(_, opts)
+			require("pipetable").setup(opts)
+			enable_table_counts()
+		end,
 	},
 	{
 		"delphinus/md-render.nvim",

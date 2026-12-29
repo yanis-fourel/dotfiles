@@ -1,9 +1,36 @@
+local function note_keymaps()
+	if vim.b.obsidian_keys_set then
+		return
+	end
+	vim.b.obsidian_keys_set = true
+
+	local actions = require("obsidian.actions")
+	local function map(lhs, rhs, desc, expr)
+		vim.keymap.set("n", lhs, rhs, { buffer = true, desc = "Obsidian " .. desc, expr = expr })
+	end
+	map("gf", function()
+		return require("obsidian.api").cursor_link() and "<cmd>Obsidian follow_link<CR>" or "gf"
+	end, "Follow Link", true)
+	map("<C-a>", actions.increment, "Increment", true)
+	map("<C-x>", actions.decrement, "Decrement", true)
+	map("]o", function()
+		actions.nav_link("next", true)
+	end, "Next Link")
+	map("[o", function()
+		actions.nav_link("prev", true)
+	end, "Previous Link")
+end
+
 return {
 	"obsidian-nvim/obsidian.nvim",
 	version = "*",
 	ft = "markdown",
 	cmd = "Obsidian",
 	dependencies = { "nvim-telescope/telescope.nvim" },
+	init = function()
+		-- Don't let Obsidian reclaim <CR> when Pipetable's cell editor closes.
+		vim.g.obsidian_default_keymap = false
+	end,
 	keys = {
 		{ "<leader>fv", "<cmd>Obsidian workspace<CR>", desc = "Find [V]ault" },
 		{ "<leader>f<leader>", "<cmd>Obsidian dailies<CR>", desc = "Obsidian [D]ailies" },
@@ -17,6 +44,7 @@ return {
 			{ name = "vault2027", path = "~/Sync/Obsidian/vault2027" },
 		},
 		ui = { enable = false },
+		callbacks = { enter_note = note_keymaps },
 		checkbox = { order = { " ", "x" } },
 		note_id_func = function(title, dir)
 			-- Keep the title verbatim, but don't overwrite a note with the same name.
