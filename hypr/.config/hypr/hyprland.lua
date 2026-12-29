@@ -91,7 +91,7 @@ hl.device({ name = "epic-mouse-v1", sensitivity = -0.5 })
 
 hl.bind(
 	mainMod .. " + Return",
-	hl.dsp.exec_cmd("ghostty -e sh -c 'zellij attach --create root; exec \"${SHELL:-/bin/sh}\" -i'")
+	hl.dsp.exec_cmd("ghostty -e sh -c 'zellij attach --create root || reset; exec \"${SHELL:-/bin/sh}\" -i'")
 )
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())

@@ -1,6 +1,4 @@
-// Plain "zellij" starts or reattaches to the same session as the project picker's root.
-session_name "root"
-attach_to_session true
+// The launchers select root. A global session_name also overrides unnamed sessions.
 default_layout "compact"
 pane_frames false
 auto_layout false
