@@ -2,8 +2,11 @@
 set -e
 
 session_name=devjournal
-if ! tmux has-session -t "=$session_name" 2>/dev/null; then
-    tmux new-session -ds "$session_name" -c "$HOME/vault" nvim -c 'Obsidian dailies'
+# Only the journal server should use this layout. Giving it to the Kitty
+# client would also open Neovim in the vault for new Ctrl+F projects.
+# With multiple sessions, Zellij 0.46.2 can exit 0 for a missing -s target.
+if ! zellij list-sessions --short --no-formatting 2>/dev/null | grep -Fxq -- "$session_name"; then
+    zellij attach --create-background "$session_name" options --default-layout devjournal
 fi
 
 # Journal-only palette from ~/.config/quickshell/shell.qml.
@@ -11,7 +14,7 @@ rose=ff6b9d
 terminal="kitty -o foreground=#f0e6eb -o cursor=#$rose"
 terminal+=" -o selection_background=#$rose -o selection_foreground=#0a0e18 -o window_padding_width=12"
 
-exec hyprctl dispatch "hl.dsp.exec_cmd('$terminal tmux attach -t =$session_name', {
+exec hyprctl dispatch "hl.dsp.exec_cmd('$terminal zellij attach $session_name', {
     float = true, center = true, size = 'monitor_w*0.8 monitor_h*0.9',
     rounding = 16, border_size = 2, border_color = 'rgb($rose)'
 })"

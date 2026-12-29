@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -eu
+
+if [[ $# -gt 0 ]]; then
+    dir=$1
+else
+    selection=$({
+        echo root
+        find "$HOME/code" -mindepth 1 -maxdepth 1 -type d -printf 'code/%f\n' | sort
+    } | walker -d) || exit 0
+    case $selection in
+        root) dir=$HOME ;;
+        code/*) dir="$HOME/$selection" ;;
+        *) exit 0 ;;
+    esac
+fi
+
+cd -- "$dir"
+if [[ $PWD == "$HOME" ]]; then
+    session=root
+else
+    session=${PWD##*/}
+    session=${session//./_}
+fi
+
+if [[ -n ${ZELLIJ:-} ]]; then
+    [[ $session != "$ZELLIJ_SESSION_NAME" ]] || exit 0
+    exec zellij action switch-session --cwd "$PWD" "$session"
+fi
+exec zellij attach --create "$session"

@@ -36,7 +36,7 @@ palette = 13=#d3859a
 palette = 14=#8ec07b
 palette = 15=#ebdbb2
 
-# Allow OSC 52 writes (including tmux), but never reads. Ghostty replaces
+# Allow OSC 52 writes (including Zellij), but never reads. Ghostty replaces
 # clipboard contents, so Kitty's no-append workaround isn't needed.
 clipboard-read = deny
 clipboard-write = allow
@@ -53,7 +53,7 @@ keybind = ctrl+enter=unbind
 keybind = ctrl+shift+n=unbind
 keybind = ctrl+shift+e=unbind
 
-# Let tmux select window 6. Ghostty otherwise opens a screen dump in the
+# Let Zellij select tab 6. Ghostty otherwise opens a screen dump in the
 # default text-file application with this shortcut.
 keybind = ctrl+alt+shift+j=unbind
 

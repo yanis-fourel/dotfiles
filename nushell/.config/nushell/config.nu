@@ -43,13 +43,8 @@ export def "from requirements.txt" []: string -> table {
 use std # does that hit statup time?
 use ~/.cache/starship/init.nu
 
-if ("TMUX" not-in $env) {
-    let $ec = tmux has-session -t=root err> (std null-device) | complete | get exit_code
-    if ($ec == 0) {
-        tmux a -t root
-    } else {
-        tmux new -s root
-    }
+if $nu.is-interactive and ("ZELLIJ" not-in $env) and ("TMUX" not-in $env) {
+    zellij attach --create root
 }
 
 # $env.NVIM_CONFIG_DIR="~/.config/nvim/"
@@ -157,11 +152,11 @@ alias lll = exa -abghHliS
 alias vi = nvim
 
 alias fuck = killall -9
-alias fu = tmux kill-session -t v
+alias fu = zellij kill-session v
 
 alias lk = sudo docker compose --profile lk
 
-alias ta = tmux a
+alias ta = zellij-sessionizer $env.HOME
 alias dc = docker compose
 alias dca = docker compose --profile '*'
 alias "docker compose" = echo 'use `dc` for docker compose'

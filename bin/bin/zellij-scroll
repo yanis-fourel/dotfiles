@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eu
+
+# A background Run gives us the originating terminal, even in a split.
+# list-clients omits panes opened by EditScrollback; list-panes includes them.
+[[ -n ${ZELLIJ_PANE_ID:-} ]] || exit 0
+command=$(zellij action list-panes --json | jq -r --argjson id "$ZELLIJ_PANE_ID" '
+    .[] | select(.id == $id and .is_plugin == false) | .pane_command // ""
+')
+program=${command%% *}
+
+if [[ ${program##*/} =~ ^g?(view|n?vim?x?)(diff)?$ ]]; then
+    exec zellij action send-keys --pane-id "$ZELLIJ_PANE_ID" "Ctrl u"
+fi
+
+exec zellij action switch-mode scroll

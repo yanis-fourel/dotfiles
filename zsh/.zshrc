@@ -154,7 +154,7 @@ alias l="ll"
 alias lla="ls -la --time-style=long-iso"
 alias lt="exa -abghl --time-style=long-iso --tree"
 alias lll="exa -abghHliS --time-style=long-iso"
-alias ta="tmux a"
+alias ta='zellij-sessionizer "$HOME"'
 alias dc="docker compose"
 alias dca="docker compose --profile '*'"
 alias nr="npm run"
@@ -165,7 +165,6 @@ alias ld="lazydocker"
 alias fuck="killall -9"
 
 # Only enable Kitty's ssh kitten when we're actually running inside Kitty
-# (This works great even inside tmux sessions started from Kitty)
 if [[ -n "$KITTY_WINDOW_ID" ]]; then
     alias ssh="kitty +kitten ssh"
 fi

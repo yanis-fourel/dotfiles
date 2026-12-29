@@ -1,20 +1,33 @@
-PLAYGROUD_DIR=$HOME/dz/playgrouds
-TEMPLATE_DIR=$PLAYGROUD_DIR/_templates
+#!/usr/bin/env bash
+set -eu
 
-template=$(ls -1 $TEMPLATE_DIR | tofi)
-if [[ -z "$template" ]]; then
-	exit 0
+# Keep the original playground path. Use Ctrl+P for sessions if there are no templates.
+base="$HOME/dz/playgrouds"
+if [[ ! -d $base/_templates ]]; then
+    if [[ -n ${ZELLIJ:-} ]]; then
+        exec zellij action launch-or-focus-plugin --floating --move-to-focused-tab session-manager
+    fi
+    echo "No playground templates at $base/_templates" >&2
+    exit 1
 fi
 
-name=$(zenity --entry --text "name (empty defaults to current date)")
-if [[ -z "$name" ]]; then
-	name=$(date '+%Y_%m_%d_%Hh%Mm%Ss')
+template=$(find "$base/_templates" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | walker -d) || exit 0
+case $template in ""|.|..|*/*) exit 0 ;; esac
+[[ -d $base/_templates/$template ]] || exit 0
+
+name=$(zenity --entry --text "name (empty defaults to current date)") || exit 0
+case $name in
+    "") name=$(date '+%Y_%m_%d_%Hh%Mm%Ss') ;;
+    .|..|*/*) exit 1 ;;
+esac
+
+dir="$base/$template/${name//[[:space:]]/_}"
+mkdir -p -- "$base/$template"
+if ! mkdir -- "$dir"; then
+    if [[ -n ${ZELLIJ:-} ]]; then
+        zellij prompt notify "Could not create $dir. Pick a new name."
+    fi
+    exit 1
 fi
-
-name=$(echo "$name" | sed 's/\s/_/g')
-
-dest_path="$PLAYGROUD_DIR/$template/$name"
-mkdir -p "$dest_path"
-
-cp -a "$TEMPLATE_DIR/$template/." "$dest_path"
-$HOME/.local/scripts/tmux-sessionizer "$dest_path"
+cp -a -- "$base/_templates/$template/." "$dir"
+exec zellij-sessionizer "$dir"
