@@ -90,4 +90,24 @@ vim.cmd("2,3fold")
 press("7G", 7, "TBL NAV 2:1")
 press("5k", 1, "") -- a closed fold counts once
 assert(vim.deep_equal(api.nvim_buf_get_lines(0, 0, -1, false), lines))
+
+-- Starting a table on the blank line after another table must not merge them.
+press("G", 13, "")
+press("k", 12, "")
+press("<Space>tic", 13, "TBL NAV 1:1")
+assert(vim.deep_equal(api.nvim_buf_get_lines(0, 11, -1, false), { "", "|     |", "| --- |", "|     |", "", "Below" }))
+-- Leave table mode without moving the cursor. The next insert should reuse it.
+api.nvim_feedkeys("q", "mx", false)
+assert(pipetable.mode() == "inactive")
+press("<Space>tic", 13, "TBL NAV 1:2")
+press("<Space>tiC", 13, "TBL NAV 1:2")
+assert(vim.fn.getline(14) == "| --- | --- | --- |")
+
+-- Outside the table the original mappings are restored. Keep nonblank text.
+press("4j", 17, "")
+press("<Space>tiC", 19, "TBL NAV 1:1")
+assert(vim.deep_equal(api.nvim_buf_get_lines(0, 16, -1, false), { "Below", "", "|     |", "| --- |", "|     |" }))
+press("o", 21, "TBL NAV 2:1")
+press("O", 21, "TBL NAV 2:1")
+assert(vim.fn.line("$") == 23)
 print("Pipetable and checkbox checks passed")

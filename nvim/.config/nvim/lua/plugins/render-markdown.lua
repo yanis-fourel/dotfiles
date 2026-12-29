@@ -52,6 +52,7 @@ return {
 		opts = {
 			-- Let the window width limit the table instead of capping each column at 40.
 			column = { max_width = math.huge },
+			border = { style = "rows" },
 		},
 		config = function(_, opts)
 			require("pipetable").setup(opts)
