@@ -41,6 +41,21 @@ vim.keymap.set("v", "<leader><leader>jq", "<cmd>'<,'>!jq --tab -c<CR>")
 -- or just use <C-\><C-n> to exit terminal mode
 vim.keymap.set("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
 
+local function move_line(delta)
+	return function()
+		local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+		local target = row + delta
+		if target < 1 or target > vim.api.nvim_buf_line_count(0) then
+			return
+		end
+		-- :move places the line after the given address.
+		vim.cmd.move(delta < 0 and target - 1 or target)
+		vim.api.nvim_win_set_cursor(0, { target, col })
+	end
+end
+vim.keymap.set({ "n", "i" }, "<C-Up>", move_line(-1), { desc = "Move line up" })
+vim.keymap.set({ "n", "i" }, "<C-Down>", move_line(1), { desc = "Move line down" })
+
 -- Map j and k to gj/gk, but only when no count is given
 -- However, for larger jumps like 6j add the current position to the jump list
 local function vertical_move(motion)
