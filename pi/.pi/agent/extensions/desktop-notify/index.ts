@@ -2,6 +2,9 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { piFocused, run } from "./focus.mjs";
 import { summarize, labels, messageText, escapeMarkup, oneLine } from "./summary.mjs";
 
+// Zellij already notifies us when Pi finishes.
+const notifyOnCompletion = false;
+
 export default function (pi: ExtensionAPI) {
   let latest: any;
   let prompt = "";
@@ -24,7 +27,7 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.on("agent_settled", async (event, ctx) => {
-    if (ctx.mode !== "tui") return;
+    if (!notifyOnCompletion || ctx.mode !== "tui") return;
     const current = generation;
     const message = latest;
     const request = prompt;
