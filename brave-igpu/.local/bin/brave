@@ -1,0 +1,6 @@
+#!/bin/sh
+
+export VK_LOADER_DRIVERS_DISABLE=nvidia_icd.json
+export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+
+exec /usr/bin/brave "$@"
