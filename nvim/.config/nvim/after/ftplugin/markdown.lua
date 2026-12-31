@@ -1,9 +1,9 @@
-vim.keymap.set("n", "<leader>c", function()
+vim.keymap.set("n", "<leader><enter>", function()
 	-- Pipetable locks the buffer while navigating cells.
 	if vim.bo.modifiable then
 		require("obsidian.actions").toggle_checkbox()
 	end
-end, { buffer = true, desc = "Toggle Markdown [C]heckbox" })
+end, { buffer = true, desc = "Toggle Markdown Checkbox" })
 
 -- Pipetable temporarily replaces these mappings while navigating a table.
 local function insert_column(side)
