@@ -6,6 +6,28 @@ show_setup_screen false
 show_startup_tips false
 show_release_notes false
 
+// Show each tab's current GoToTab number, even after renaming or moving it.
+plugins {
+    compact-bar location="https://github.com/ivoronin/zellij-tab-bar-indexed/releases/download/v0.44.3/compact-bar.wasm" {
+        show_tab_indices true
+    }
+}
+
+// Give the compact bar's orange indices a dark background on inactive tabs.
+theme_dark "compact-contrast"
+themes {
+    compact-contrast {
+        ribbon_unselected {
+            base 235 219 178
+            background 60 56 54
+            emphasis_0 254 128 25
+            emphasis_1 80 73 69
+            emphasis_2 131 165 152
+            emphasis_3 251 73 52
+        }
+    }
+}
+
 // Keep the terminal's other Ctrl/Alt shortcuts for the shell and Neovim.
 // Zellij watches this file, so there's no need for tmux's Ctrl-x reload.
 keybinds clear-defaults=true {
