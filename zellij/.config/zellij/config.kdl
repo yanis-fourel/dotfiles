@@ -1,5 +1,7 @@
 // The launchers select root. A global session_name also overrides unnamed sessions.
 default_layout "compact"
+// Keep detached sessions alive, but start fresh after exit or reboot.
+session_serialization false
 pane_frames false
 auto_layout false
 show_setup_screen false
