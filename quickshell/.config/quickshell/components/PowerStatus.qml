@@ -11,7 +11,8 @@ Scope {
     readonly property var battery: UPower.displayDevice
     readonly property bool present: battery.ready && battery.isPresent && battery.isLaptopBattery
     readonly property int percent: present ? Math.round(battery.percentage * 100) : -1
-    readonly property var physical: UPower.devices.values.find(d => d.ready && d.isLaptopBattery && d.isPresent && d.healthSupported)
+    readonly property var batteries: UPower.devices.values.filter(d => d.ready && d.isLaptopBattery && d.isPresent)
+    readonly property var physical: batteries.find(d => d.healthSupported)
     readonly property bool discharging: present && battery.state === UPowerDeviceState.Discharging
     readonly property bool charging: present && battery.state === UPowerDeviceState.Charging
     readonly property bool low: discharging && battery.percentage < 0.10

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.UPower
+import Quickshell.Io
 import Quickshell.Hyprland
 
 PopupWindow {
@@ -21,6 +22,30 @@ PopupWindow {
     anchor.edges: Edges.Bottom
     anchor.gravity: Edges.Bottom
     anchor.margins.top: 5
+
+    // UPower updates slowly. Sample only while open; keep its aggregate for multiple batteries.
+    readonly property string batteryName: power.batteries.length === 1 ? power.batteries[0].nativePath : ""
+    readonly property real watts: batteryInfo.loaded ? sampleWatts(batteryInfo.text()) : power.watts
+
+    function sampleWatts(data: string): real {
+        const microwatts = data.match(/^POWER_SUPPLY_POWER_NOW=(-?\d+)$/m)
+        if (microwatts) return Math.abs(Number(microwatts[1])) / 1e6
+        const microamps = data.match(/^POWER_SUPPLY_CURRENT_NOW=(-?\d+)$/m)
+        const microvolts = data.match(/^POWER_SUPPLY_VOLTAGE_NOW=(\d+)$/m)
+        return microamps && microvolts ? Math.abs(Number(microamps[1])) * Number(microvolts[1]) / 1e12 : power.watts
+    }
+
+    FileView {
+        id: batteryInfo
+        path: root.visible && root.batteryName ? "/sys/class/power_supply/" + root.batteryName + "/uevent" : ""
+        printErrors: false
+    }
+    Timer {
+        running: batteryInfo.path !== ""
+        interval: 3000
+        repeat: true
+        onTriggered: batteryInfo.reload()
+    }
 
     StatusCommand {
         id: nvidia
@@ -123,8 +148,8 @@ PopupWindow {
                     id: readings
                     model: [
                         {label: root.power.charging ? "Charge rate" : "Battery draw",
-                         value: (root.power.charging || root.power.discharging) && root.power.watts > 0
-                                ? root.power.watts.toFixed(1) + " W" : "—"},
+                         value: (root.power.charging || root.power.discharging) && root.watts > 0
+                                ? root.watts.toFixed(1) + " W" : "—"},
                         {label: "Display", value: root.hz ? Math.round(root.hz) + " Hz" : "—"},
                         {label: "NVIDIA", value: root.gpu}
                     ].filter(item => item.value)

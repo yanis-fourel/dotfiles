@@ -33,7 +33,7 @@ Run `./system/install.sh` from the dotfiles repo to install the [TLP policy](../
 
 - Hyprland applies [per-laptop display settings](../../../README.md#laptop-power-arch-linux-optional) from `setup_specific.lua`. For a configured backlight, **Power saver** starts at 50% and **Performance** at 80%. **Balanced** doesn't change brightness. Adjust freely after switching. Only a configured panel switches between its battery and preferred modes.
 - Below 10% while discharging, Quickshell sends a critical notification via `notify-send` without overriding manual brightness.
-- The popup uses UPower's battery readings and time estimates, and Hyprland's refresh rate for the current screen. When the NVIDIA driver is present, the popup reads its runtime state from sysfs without waking the GPU.
+- While open, the popup reads battery watts and NVIDIA runtime state from sysfs every 3 seconds without waking the GPU. It uses `power_now` or current × voltage for a single battery, falling back to UPower if unavailable or for multiple batteries. Percentage and time estimates still come from UPower. Hyprland reports the current screen's refresh rate.
 
 ## Desktop controls
 
