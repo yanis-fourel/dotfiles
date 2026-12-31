@@ -4,6 +4,15 @@
 local launcher = "nc -U /run/user/$(id -u)/walker/walker.sock"
 local mainMod = "SUPER"
 
+-- Optional per-laptop settings, excluded from the shared dotfiles.
+local setupPath = os.getenv("HOME") .. "/.config/hypr/setup_specific.lua"
+local setup = {}
+local file = io.open(setupPath)
+if file then
+	file:close()
+	setup = dofile(setupPath)
+end
+
 hl.monitor({
 	output = "",
 	mode = "preferred",
@@ -133,6 +142,13 @@ hl.bind(mainMod .. " + CTRL + left", hl.dsp.exec_cmd("hyprctl dispatch movecurre
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind("SUPER + Z", hl.dsp.exec_cmd("~/bin/hypr-togglezoom"), { release = true })
+
+local brightness = "brightnessctl -c backlight"
+if setup.backlight then
+	brightness = brightness .. " -d " .. setup.backlight
+end
+local brighter = brightness .. " -e4 -n2 set 5%+"
+local dimmer = brightness .. " -e4 -n2 set 5%-"
 hl.bind("SUPER + C", hl.dsp.exec_cmd("hypr-floating bc"), { release = true })
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
@@ -142,8 +158,10 @@ local mediaBinds = {
 	{ "XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" },
 	{ "XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" },
 	{ "XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" },
-	{ "XF86MonBrightnessUp", "brightnessctl -e4 -n2 set 5%+" },
-	{ "XF86MonBrightnessDown", "brightnessctl -e4 -n2 set 5%-" },
+	{ "XF86MonBrightnessUp", brighter },
+	{ "XF86KbdBrightnessUp", brighter },
+	{ "XF86MonBrightnessDown", dimmer },
+	{ "XF86KbdBrightnessDown", dimmer },
 }
 for _, bind in ipairs(mediaBinds) do
 	hl.bind(bind[1], hl.dsp.exec_cmd(bind[2]), { locked = true, repeating = true })
