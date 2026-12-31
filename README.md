@@ -4,6 +4,21 @@ usage of stow:
 `stow nvim` will 'install' everything in the 'nvim' folder in '..', so if this repo was cloned in ~, `stow nvim` is enough to 'install' the nvim dotfiles
 
 
+## Laptop power (Arch Linux, optional)
+
+Use Stow for the session and a root-owned copy for TLP. From this repo:
+
+```sh
+stow hypr quickshell
+./system/install.sh --check   # no changes; also checks optional bar commands
+./system/install.sh           # run as yourself; prompts for sudo
+```
+
+The installer checks dependencies (it doesn't install packages), copies
+[`90-laptop.conf`](system/tlp/90-laptop.conf) into `/etc/tlp.d/`, enables
+`tlp.service` and `tlp-pd.service`, and applies the policy. Run it again
+after pulling system changes. Don't Stow `system/` or symlink root config into
+your home directory. Settings in `/etc/tlp.conf` override drop-ins.
 
 # Fonts
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only desktop status; explicit profile changes via the existing D-Bus service."""
+"""Read-only Bluetooth and Arch update status."""
 import datetime as dt
 import email.utils
 import json
@@ -9,25 +9,9 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-SERVICE = ['net.hadess.PowerProfiles', '/net/hadess/PowerProfiles', 'net.hadess.PowerProfiles']
-
 
 def run(*args):
     return subprocess.run(args, capture_output=True, text=True, timeout=10, check=True).stdout.strip()
-
-
-def prop(name):
-    return json.loads(run('busctl', '--system', '--json=short', 'get-property', *SERVICE, name))['data']
-
-
-def power():
-    profile = prop('ActiveProfile')
-    batteries = []
-    for battery in Path('/sys/class/power_supply').glob('BAT*'):
-        batteries.append(f"{battery.name}: {battery.joinpath('capacity').read_text().strip()}% · {battery.joinpath('status').read_text().strip()}")
-    return {'profile': profile, 'emoji': {'performance': '⚡', 'balanced': '⚖️', 'power-saver': '🍃'}.get(profile, '?'),
-            'profiles': [p['Profile']['data'] for p in prop('Profiles')],
-            'detail': '\n'.join(batteries) + '\n\nManaged by the existing power-profile service (TLP on this machine).'}
 
 
 def bluetooth():
@@ -88,15 +72,7 @@ def updates():
 
 if __name__ == '__main__':
     try:
-        mode = sys.argv[1]
-        if mode == 'set-profile':
-            profile = sys.argv[2]
-            if profile not in ('power-saver', 'balanced', 'performance'):
-                raise ValueError('Invalid profile')
-            run('busctl', '--system', 'set-property', *SERVICE, 'ActiveProfile', 's', profile)
-            result = {'detail': 'Power profile changed to ' + profile}
-        else:
-            result = {'power': power, 'bluetooth': bluetooth, 'updates': updates}[mode]()
+        result = {'bluetooth': bluetooth, 'updates': updates}[sys.argv[1]]()
         print(json.dumps({'ok': True, **result}))
     except Exception:
         print(json.dumps({'ok': False, 'detail': 'Operation unavailable or denied. Check the service and authorization.', 'label': '—'}))

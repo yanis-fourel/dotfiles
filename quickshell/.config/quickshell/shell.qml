@@ -13,10 +13,8 @@ ShellRoot {
     readonly property color foreground: "#f0e6eb"
     readonly property color background: "#0a0e18"
     readonly property color accent: "#ff6b9d"
-    readonly property var powerData: parseJson(powerStatus.output)
     readonly property var bluetoothData: parseJson(bluetoothStatus.output)
     readonly property var updateData: parseJson(updateStatus.output)
-    property string profileMessage: ""
     readonly property var hypruseData: parseJson(hypruseStatus.output)
     StatusCommand {
         id: hypruseStatus
@@ -24,19 +22,7 @@ ShellRoot {
         command: ["python3", Quickshell.shellDir + "/scripts/hypruse_activity.py"]
     }
 
-    Process {
-        id: profileChange
-        onExited: (exitCode, exitStatus) => powerStatus.refresh()
-        stdout: StdioCollector {
-            onStreamFinished: root.profileMessage = root.parseJson(text).detail || ""
-        }
-    }
-
-    StatusCommand {
-        id: powerStatus
-        interval: 5000
-        command: ["python3", Quickshell.shellDir + "/scripts/desktop_status.py", "power"]
-    }
+    PowerStatus { id: powerStatus }
     StatusCommand {
         id: bluetoothStatus
         interval: 10000
@@ -166,12 +152,6 @@ ShellRoot {
     }
 
     StatusCommand {
-        id: battery
-        interval: 10000
-        command: ["bash", "-c", "b=$(find /sys/class/power_supply -maxdepth 1 -name 'BAT*' -print -quit); [ -n \"$b\" ] || exit 0; p=$(cat \"$b/capacity\"); s=$(cat \"$b/status\"); case \"$s\" in Charging|Full) i=󰂄;; *) i=󰂎;; esac; printf '%s %s%%' \"$i\" \"$p\""]
-    }
-
-    StatusCommand {
         id: codexUsage
         interval: 300000
         command: ["python3", Quickshell.shellDir + "/scripts/codex_usage.py"]
@@ -258,13 +238,13 @@ ShellRoot {
 
                         StatusPill {
                             id: batteryPill
-                            text: (root.powerData.emoji || "") + " " + battery.output
-                            tooltip: "Power profile: " + (root.powerData.profile || "unavailable")
+                            text: powerStatus.label
+                            tooltip: powerStatus.profileName + " · " + powerStatus.estimate
                             clickable: true
                             onClicked: barWindow.togglePopup(powerPopup)
                             foreground: root.foreground
-                            warning: root.percentage(battery.output) >= 0 && root.percentage(battery.output) <= 50
-                            critical: root.percentage(battery.output) >= 0 && root.percentage(battery.output) <= 25
+                            warning: powerStatus.percent >= 0 && powerStatus.percent <= 50
+                            critical: powerStatus.percent >= 0 && powerStatus.percent <= 25
                         }
                         StatusPill {
                             text: temperature.output
@@ -415,19 +395,10 @@ ShellRoot {
                         }
                     }
 
-                    ControlsPopup {
+                    PowerPopup {
                         id: powerPopup
                         anchorItem: batteryPill
-                        heading: "Power · " + (root.powerData.profile || "unavailable")
-                        detail: (root.powerData.detail || "Loading…") + (root.profileMessage ? "\n\n" + root.profileMessage : "")
-                        actions: (root.powerData.profiles || []).map(p => ({label: (p === root.powerData.profile ? "✓ " : "") + p, action: p}))
-                        onVisibleChanged: if (visible) { root.profileMessage = ""; powerStatus.refresh() }
-                        onActionTriggered: action => {
-                            if (profileChange.running) return
-                            root.profileMessage = "Applying…"
-                            profileChange.command = ["python3", Quickshell.shellDir + "/scripts/desktop_status.py", "set-profile", action]
-                            profileChange.running = true
-                        }
+                        power: powerStatus
                     }
                     CommandPopup {
                         id: commandPopup

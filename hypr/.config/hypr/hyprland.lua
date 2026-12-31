@@ -13,12 +13,10 @@ if file then
 	setup = dofile(setupPath)
 end
 
-hl.monitor({
-	output = "",
-	mode = "preferred",
-	position = "auto",
-	scale = "auto",
-})
+local function monitor(output, mode)
+	hl.monitor({ output = output, mode = mode, position = "auto", scale = "auto" })
+end
+monitor("", "preferred")
 
 hl.on("hyprland.start", function()
 	for _, command in ipairs({
@@ -28,7 +26,6 @@ hl.on("hyprland.start", function()
 		"gammastep",
 		"elephant",
 		"walker --gapplication-service",
-		"battery-monitor",
 		"dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP",
 		"/usr/lib/xdg-desktop-portal-hyprland",
 		"/usr/lib/xdg-desktop-portal",
@@ -40,8 +37,6 @@ end)
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_THEME", "Future-Cyan-Hyprcursor_Theme")
 hl.env("HYPRCURSOR_SIZE", "24")
-hl.env("LIBVA_DRIVER_NAME", "nvidia")
-hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
 hl.env("XMODIFIERS", "@im=fcitx")
 hl.env("QT_IM_MODULE", "fcitx")
 hl.env("SDL_IM_MODULE", "fcitx")
@@ -142,16 +137,30 @@ hl.bind(mainMod .. " + CTRL + left", hl.dsp.exec_cmd("hyprctl dispatch movecurre
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind("SUPER + Z", hl.dsp.exec_cmd("~/bin/hypr-togglezoom"), { release = true })
+hl.bind("SUPER + C", hl.dsp.exec_cmd("hypr-floating bc"), { release = true })
+hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
+hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 local brightness = "brightnessctl -c backlight"
 if setup.backlight then
 	brightness = brightness .. " -d " .. setup.backlight
 end
+
+-- Called by Quickshell on profile changes. Each device is opt-in in setup_specific.lua.
+function applyLaptopProfile(profile, changed)
+	local level = ({ saver = "50%", performance = "80%" })[profile]
+	if changed and setup.backlight and level then
+		hl.exec_cmd(brightness .. " set " .. level)
+	end
+
+	local panel = setup.batteryPanel
+	if panel then
+		monitor(panel.output, profile == "saver" and panel.mode or "preferred")
+	end
+end
+
 local brighter = brightness .. " -e4 -n2 set 5%+"
 local dimmer = brightness .. " -e4 -n2 set 5%-"
-hl.bind("SUPER + C", hl.dsp.exec_cmd("hypr-floating bc"), { release = true })
-hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
-hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 local mediaBinds = {
 	{ "XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+" },
