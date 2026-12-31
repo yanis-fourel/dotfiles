@@ -45,6 +45,16 @@ for key, side in pairs({ ["<leader>tic"] = "right", ["<leader>tiC"] = "left" }) 
 	end, { buffer = true, desc = "Insert table or column " .. side })
 end
 
+if not vim.b.obsidian_keys_set then
+	vim.keymap.set("n", "gf", function()
+		if require("obsidian.api").cursor_link() then
+			require("obsidian.actions").follow_link()
+		else
+			vim.cmd.normal({ vim.v.count1 .. "gf", bang = true })
+		end
+	end, { buffer = true, desc = "Follow Markdown link" })
+end
+
 local images = require("markdown_images")
 local map = function(lhs, action, desc)
 	vim.keymap.set("n", lhs, action, { buffer = true, desc = desc .. " inline Markdown images" })
@@ -60,6 +70,7 @@ vim.b.undo_ftplugin = (vim.b.undo_ftplugin or "")
 
 call v:lua.require'markdown_images'.disable()
 silent! delcommand -buffer MdImages
+silent! nunmap <buffer> gf
 silent! nunmap <buffer> <leader>c
 silent! nunmap <buffer> <leader>tic
 silent! nunmap <buffer> <leader>tiC

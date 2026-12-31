@@ -34,7 +34,21 @@ return {
 	keys = {
 		{ "<leader>fv", "<cmd>Obsidian workspace<CR>", desc = "Find [V]ault" },
 		{ "<leader>f<leader>", "<cmd>Obsidian dailies<CR>", desc = "Obsidian [D]ailies" },
-		{ "<leader>fo", "<cmd>Obsidian quick_switch<CR>", desc = "Find [O]bsidian notes" },
+		{
+			"<leader>fo",
+			function()
+				if vim.bo.filetype == "oil" then
+					local workspace = require("obsidian.workspace")
+					local dir = require("oil").get_current_dir()
+					local vault = dir and workspace.find(dir, Obsidian.workspaces)
+					if vault and vault ~= Obsidian.workspace then
+						workspace.set(vault)
+					end
+				end
+				vim.cmd("Obsidian quick_switch")
+			end,
+			desc = "Find [O]bsidian notes",
+		},
 	},
 	opts = {
 		legacy_commands = false,

@@ -66,6 +66,35 @@ return {
 		pcall(require("telescope").load_extension, "fzf")
 		pcall(require("telescope").load_extension, "ui-select")
 
+		vim.keymap.set("n", "go", function()
+			-- Preserve Neovim's [count]go byte jump.
+			if vim.v.count > 0 then
+				vim.cmd.normal({ vim.v.count .. "go", bang = true })
+				return
+			end
+
+			local root = vim.fn.expand("~/Sync/Obsidian")
+			local vaults = {}
+			for name, kind in vim.fs.dir(root) do
+				if kind == "directory" and not vim.startswith(name, ".") then
+					table.insert(vaults, name)
+				end
+			end
+			if #vaults == 0 then
+				vim.notify("No vaults found in " .. root, vim.log.levels.WARN)
+				return
+			end
+
+			table.sort(vaults)
+			vim.ui.select(vaults, { prompt = "Obsidian vault" }, function(vault)
+				if vault then
+					local path = vim.fs.joinpath(root, vault)
+					vim.cmd.cd(vim.fn.fnameescape(path))
+					require("oil").open(path)
+				end
+			end)
+		end, { desc = "Go to Obsidian vault" })
+
 		-- See `:help telescope.builtin`
 		local builtin = require("telescope.builtin")
 
