@@ -5,6 +5,7 @@ local lazy = vim.fn.stdpath("data") .. "/lazy/"
 vim.opt.runtimepath =
 	{ config, lazy .. "markdown-pipetable.nvim", lazy .. "obsidian.nvim", vim.env.VIMRUNTIME, config .. "/after" }
 vim.g.mapleader = " "
+require("keymaps")
 vim.cmd("filetype plugin on")
 
 local vault = vim.fn.tempname()
@@ -52,9 +53,18 @@ local function press(keys, line, status)
 	assert(vim.bo.modifiable == (status == ""), keys .. ": incorrect editability")
 end
 
-press("<Space>c", 1, "")
+-- A table elsewhere in the note must not override window-local wrapping.
+vim.cmd("set nowrap")
+press("yow", 1, "")
+press("j", 2, "")
+assert(vim.wo.wrap and not vim.go.wrap, "yow should stay local after moving")
+press("]ow", 2, "")
+press("k", 1, "")
+assert(not vim.wo.wrap, "]ow should keep wrapping off")
+
+press("<Space><CR>", 1, "")
 assert(api.nvim_get_current_line() == "- [x] Above")
-press("<Space>c", 1, "")
+press("<Space><CR>", 1, "")
 assert(api.nvim_get_current_line() == lines[1])
 press("<CR>", 2, "")
 local gf = vim.fn.maparg("gf", "n", false, true).callback
@@ -62,9 +72,11 @@ assert(gf():find("follow_link"))
 press("<CR>", 3, "") -- Enter no longer follows the link.
 assert(gf() == "gf") -- Keep Neovim's file motion outside links.
 
+press("[ow", 3, "")
 press("11G", 11, "TBL NAV 6:1")
+assert(vim.wo.wrap and not vim.go.wrap, "entering a table should preserve [ow")
 vim.v.errmsg = ""
-press("<Space>c", 11, "TBL NAV 6:1")
+press("<Space><CR>", 11, "TBL NAV 6:1")
 assert(vim.v.errmsg == "", vim.v.errmsg)
 -- Returning from the floating editor fires BufEnter in the note each time.
 for _ = 1, 2 do
@@ -72,7 +84,9 @@ for _ = 1, 2 do
 	assert(api.nvim_get_current_line() == "5")
 	press("<CR>", 11, "TBL NAV 6:1")
 end
+vim.cmd("set wrap")
 press("3<Up>", 8, "TBL NAV 3:1")
+assert(vim.wo.wrap and vim.go.wrap, "table navigation should preserve :set wrap")
 press("2<Right>", 8, "TBL NAV 3:3")
 press("3k", 5, "TBL NAV 1:3") -- header at its relative number
 press("2<Down>", 7, "TBL NAV 2:3")
