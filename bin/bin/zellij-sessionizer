@@ -1,30 +1,152 @@
-#!/usr/bin/env bash
-set -eu
+#!/usr/bin/env python3
+"""Workspace picker and launcher for interactive Pi tabs in the agent session."""
 
-if [[ $# -gt 0 ]]; then
-    dir=$1
-else
-    selection=$({
-        echo root
-        find "$HOME/code" -mindepth 1 -maxdepth 1 -type d -printf 'code/%f\n' | sort
-    } | walker -d) || exit 0
-    case $selection in
-        root) dir=$HOME ;;
-        code/*) dir="$HOME/$selection" ;;
-        *) exit 0 ;;
-    esac
-fi
+import os
+from pathlib import Path
+import random
+import subprocess as sp
+import sys
+import time
 
-cd -- "$dir"
-if [[ $PWD == "$HOME" ]]; then
-    session=root
-else
-    session=${PWD##*/}
-    session=${session//./_}
-fi
+HOME = Path.home()
+CURRENT = os.getenv('ZELLIJ_SESSION_NAME')
+AGENTS = '_agents'
 
-if [[ -n ${ZELLIJ:-} ]]; then
-    [[ $session != "$ZELLIJ_SESSION_NAME" ]] || exit 0
-    exec zellij action switch-session --cwd "$PWD" "$session"
-fi
-exec zellij attach --create "$session"
+
+def notify(message):
+    if CURRENT:
+        sp.run(['zellij', 'prompt', 'notify', '--timeout', '4s', message])
+    else:
+        print(message, file=sys.stderr)
+    sys.exit(1)
+
+
+def zellij(*args):
+    os.execvp('zellij', ['zellij', *args])
+
+
+def sessions():
+    # --short also includes exited sessions, with no way to distinguish them.
+    live, exited = [], set()
+    # No running sessions is exit 1 when called from outside Zellij (ta).
+    result = sp.run(['zellij', 'list-sessions', '--no-formatting'], capture_output=True, text=True)
+    if result.returncode and (CURRENT or result.returncode != 1):
+        notify(result.stderr.strip() or 'Could not list Zellij sessions')
+    for line in result.stdout.splitlines():
+        name, marker, status = line.rpartition(' [Created ')
+        if marker:
+            if '(EXITED' in status:
+                exited.add(name)
+            else:
+                live.append(name)
+    return live, exited
+
+
+def agent(live):
+    os.chdir(HOME)
+    if AGENTS not in live:
+        # Start Pi as the first pane, not in an extra tab next to an unused shell.
+        sp.run(['zellij', 'attach', '--create-background', '--close-on-exit', AGENTS, '--', 'pi'], check=True)
+        zellij('action', 'switch-session', AGENTS)
+
+    if CURRENT != AGENTS:
+        # 0.46.2 can return a tab ID but drop the tab if no client is attached.
+        sp.run(['zellij', 'action', 'switch-session', AGENTS], check=True)
+        for _ in range(60):
+            clients = sp.check_output(['zellij', '-s', AGENTS, 'action', 'list-clients'], text=True)
+            if any(row.split()[0].isdigit() for row in clients.splitlines() if row.strip()):
+                break
+            time.sleep(0.05)
+        else:
+            notify('Could not attach to the agent workspace')
+    zellij('-s', AGENTS, 'action', 'new-tab', '--cwd', str(HOME),
+           '--close-on-exit', '--', 'pi')
+
+
+def project_name(path):
+    if path == HOME:
+        return 'root'
+    name = path.name.replace('.', '_')
+    if name in ('root', AGENTS):
+        return f'code-{path.name}'
+    # Keep the old tmux names unless foo.bar and foo_bar both exist.
+    if name != path.name and (path.parent / name).is_dir():
+        return path.name
+    return name
+
+
+def random_name(taken):
+    adjectives = ('brave calm clever cozy curious daring eager fancy gentle happy '
+                  'jolly lucky mellow nimble quiet sleepy swift tiny wild witty').split()
+    animals = ('badger bear crab crow duck falcon finch fox frog gecko hare heron '
+               'lynx otter owl panda penguin raven tiger whale').split()
+    names = [f'{a}-{b}' for a in adjectives for b in animals if f'{a}-{b}' not in taken]
+    return random.choice(names) if names else f'scratch-{os.urandom(4).hex()}'
+
+
+def pick(live, exited):
+    projects = {'root': HOME}
+    code = HOME / 'code'
+    if code.is_dir():
+        for path in sorted(code.iterdir()):
+            if path.is_dir() and not path.is_symlink():
+                projects.setdefault(project_name(path), path)
+
+    # Keep the displayed label separate from the session name and actual path.
+    rows = {}
+    for name in sorted(live, key=lambda name: name == CURRENT):
+        if name != AGENTS:
+            label = f'code/{projects[name].name}' if name in projects and name != 'root' else name
+            rows[f'{"◆" if name == CURRENT else "●"}  {label}'] = (name, None)
+    for name, path in projects.items():
+        if name not in live and name != AGENTS:
+            rows['   ' + ('root' if path == HOME else f'code/{path.name}')] = (name, path)
+
+    result = sp.run([
+        'fzf', '--popup=center,65%,60%', '--layout=reverse', '--border-label= Workspaces ',
+        '--header=Enter open   Ctrl-N new (blank: random)   Esc cancel', '--no-multi',
+        '--print-query', '--expect=ctrl-n', '--bind=enter:accept-non-empty', '--tiebreak=index',
+    ], input='\n'.join(rows) + '\n', stdout=sp.PIPE, text=True)
+    lines = result.stdout.splitlines()
+    # Ctrl-N with no matches returns 1, not 0.
+    if result.returncode not in (0, 1) or len(lines) < 2:
+        sys.exit(0)
+    query, key = lines[:2]
+    if key == 'ctrl-n':
+        taken = set(live) | exited | {AGENTS}
+        name = query.strip() or random_name(taken | projects.keys())
+        if name in taken:
+            notify(f'Workspace {name} already exists or is reserved')
+        if '/' in name or name in ('.', '..') or not name.isprintable():
+            notify('Use a session name, not a path')
+        return name, projects.get(name, Path.cwd())
+    if len(lines) != 3 or lines[2] not in rows:
+        sys.exit(0)
+    return rows[lines[2]]
+
+
+def main():
+    live, exited = sessions()
+    if sys.argv[1:] == ['--agent']:
+        if AGENTS in exited:
+            notify(f'Remove the saved {AGENTS} session before starting a new agent')
+        agent(live)
+    if len(sys.argv) > 1:  # ta and playground also pass a directory directly.
+        path = Path(sys.argv[1]).absolute()
+        name = project_name(path)
+    else:
+        name, path = pick(live, exited)
+    if name in exited:
+        notify(f'{name} has an exited session. Remove it with zellij delete-session first.')
+    if name == CURRENT:
+        return
+    if path is not None:
+        os.chdir(path)
+    if CURRENT:
+        cwd = ['--cwd', os.getcwd()] if path is not None else []
+        zellij('action', 'switch-session', *cwd, '--', name)
+    zellij('attach', '--create', name)
+
+
+if __name__ == '__main__':
+    main()

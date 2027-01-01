@@ -6,7 +6,7 @@ if [[ ${1:-} == --attach ]]; then
     session_name=devjournal
     # With multiple sessions, Zellij 0.46.2 can exit 0 for a missing -s target.
     if ! zellij list-sessions --short --no-formatting 2>/dev/null | grep -Fxq -- "$session_name"; then
-        # Keep the journal layout off the client so Ctrl+F projects open in a shell.
+        # Keep the journal layout off the client so projects opened from the picker start in a shell.
         zellij attach --create-background "$session_name" options --default-layout devjournal
     fi
     exec zellij attach "$session_name"

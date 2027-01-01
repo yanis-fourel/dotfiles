@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 
-# Keep the original playground path. Use Ctrl+P for sessions if there are no templates.
+# Keep the original playground path. Fall back to the session manager if there are no templates.
 base="$HOME/dz/playgrouds"
 if [[ ! -d $base/_templates ]]; then
     if [[ -n ${ZELLIJ:-} ]]; then

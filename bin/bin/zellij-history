@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""A runtime-only, browser-style jump list shared by Zellij workspaces."""
+
+from contextlib import contextmanager
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess as sp
+import sys
+
+SESSION = os.environ['ZELLIJ_SESSION_NAME']
+SID = os.environ['ZELLIJ_SESSION_ID']
+RUNTIME = Path(os.environ['XDG_RUNTIME_DIR']) / 'zellij-history'
+
+
+@contextmanager
+def history():
+    # The event streams and the shortcut handlers can run concurrently.
+    with (RUNTIME / 'lock').open('w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        path = RUNTIME / 'tabs.json'
+        state = json.loads(path.read_text()) if path.exists() else {
+            'sessions': {}, 'back': [], 'here': None, 'forward': []}
+        yield state
+        tmp = path.with_suffix('.tmp')
+        tmp.write_text(json.dumps(state))
+        tmp.replace(path)
+
+
+def visit(state, tab):
+    target = [SID, tab]
+    # Navigation commits the destination before its focus event arrives.
+    if target == state['here'] or tab is None:
+        return
+    if state['here']:
+        state['back'].append(state['here'])
+        state['back'] = state['back'][-200:]
+    state['here'] = target
+    state['forward'].clear()
+
+
+def record(state, event):
+    match event['event']:
+        case 'initial_state':
+            state['sessions'][SID] = event['session_name']
+            for client in event['clients']:
+                visit(state, client['tab_id'])
+        case 'tab_focused':
+            visit(state, event['tab_id'])
+        case 'session_renamed':
+            state['sessions'][SID] = event['name']
+        case 'tab_closed':
+            closed = [SID, event['tab_id']]
+            if state['here'] == closed:
+                state['here'] = None
+            for side in ('back', 'forward'):
+                state[side] = [t for t in state[side] if t != closed]
+
+
+def watch():
+    with (RUNTIME / SID).open('w') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        cmd = ['zellij', 'events', '--type', 'tab_focused', 'tab_closed', 'session_renamed']
+        with sp.Popen(cmd, stdout=sp.PIPE, text=True) as events:
+            for line in events.stdout:
+                with history() as state:
+                    record(state, json.loads(line))
+        with history() as state:
+            state['sessions'].pop(SID, None)
+        (RUNTIME / SID).unlink(missing_ok=True)
+
+
+def jump(state, direction):
+    # Leaving an agent returns to the last real workspace, without consuming a jump.
+    agent = SESSION == '_agents'
+    if not agent:
+        state['sessions'][SID] = SESSION
+        info = sp.check_output(['zellij', 'action', 'current-tab-info', '--json'])
+        visit(state, json.loads(info)['tab_id'])
+    other = 'forward' if direction == 'back' else 'back'
+    candidates = state[direction]
+    if agent and state['here']:
+        candidates.append(state['here'])
+        state['here'] = None
+    while candidates:
+        target = candidates.pop()
+        sid, tab = target
+        name = state['sessions'].get(sid)
+        if not name or target == state['here']:
+            continue
+        # Tab IDs survive moves. Cross-session switching only takes a 1-based position.
+        result = sp.run(['zellij', '-s', name, 'action', 'list-tabs', '--json'], stdout=sp.PIPE)
+        try:
+            tabs = json.loads(result.stdout)
+        except json.JSONDecodeError:  # a session that has since disappeared
+            continue
+        position = next((t['position'] for t in tabs if t['tab_id'] == tab), None)
+        if position is None:
+            continue
+        if sid == SID:
+            action = ['go-to-tab-by-id', str(tab)]
+        else:
+            action = ['switch-session', '--tab-position', str(position + 1), '--', name]
+        sp.run(['zellij', 'action', *action], check=True)
+        if state['here']:
+            state[other].append(state['here'])
+        state['here'] = target
+        return
+
+
+if __name__ == '__main__':
+    RUNTIME.mkdir(mode=0o700, exist_ok=True)
+    match sys.argv[1]:
+        case 'start' if SESSION != '_agents':
+            sp.Popen([sys.executable, __file__, 'watch'], cwd='/', start_new_session=True,
+                     stdin=sp.DEVNULL, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+        case 'watch':
+            watch()
+        case 'back' | 'forward':
+            with history() as state:
+                jump(state, sys.argv[1])

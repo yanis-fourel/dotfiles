@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ToggleSessionCard opens Sessions instead when the inbox is empty in 0.46.2.
+# Only send Tab to that plugin, never to the terminal underneath it.
+set -eu
+[[ ${ZELLIJ_ORIGIN_PANE_ID:-} != plugin_* ]] || exit 0
+for _ in {1..5}; do
+    sleep .04
+    pane=$(zellij action list-clients | awk '$2 ~ /^plugin_/ && $3 == "zellij:session-manager" { print $2; exit }')
+    [[ -n $pane ]] || continue
+    # A plugin's screen is rendered per client; dump-screen -p returns nothing.
+    screen=$(zellij action dump-screen)
+    [[ $screen == *'Inbox ('* ]] || continue
+    if [[ $screen == *'Inbox (0)'*'Session: _'* ]]; then
+        exec zellij action send-keys -p "$pane" Tab
+    fi
+    exit 0
+done

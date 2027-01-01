@@ -8,6 +8,12 @@ show_setup_screen false
 show_startup_tips false
 show_release_notes false
 
+// Use the once-per-session startup hook to follow tab focus, even without a shell.
+// The command launches an event listener and prints no suggestion value.
+session_suggestions {
+    fact "tab_history" command="zellij-history start" at="start"
+}
+
 // Show each tab's current GoToTab number, even after renaming or moving it.
 plugins {
     compact-bar location="https://github.com/ivoronin/zellij-tab-bar-indexed/releases/download/v0.44.3/compact-bar.wasm" {
@@ -36,23 +42,36 @@ keybinds clear-defaults=true {
     normal {
         bind "Ctrl a" { SwitchToMode "Tmux"; }
         bind "Ctrl u" { Run "zellij-scroll" { background true; }; }
-        bind "Ctrl f" { Run "zellij-sessionizer" { background true; }; }
-        bind "Ctrl p" { Run "playground" { background true; }; }
 
-        bind "Ctrl Alt Left"  { GoToPreviousTab; }
-        bind "Ctrl Alt Right" { GoToNextTab; }
-        bind "Ctrl Alt Shift Left"  { MoveTab "Left"; }
-        bind "Ctrl Alt Shift Right" { MoveTab "Right"; }
+        // Workspace shortcuts. Ctrl-N creates a session inside the picker.
+        bind "Ctrl Alt Shift f" { Run "zellij-sessionizer" { background true; }; }
+        bind "Ctrl Alt Shift t" { ToggleSession; }
+        bind "Ctrl Alt Shift p" {
+            ToggleSessionCard
+            Run "zellij-inbox" { background true; }
+        }
+        bind "Ctrl Alt Shift q" { Run "zellij-sessionizer" "--agent" { background true; }; }
+        bind "Ctrl Alt Shift h" { NewTab; }
+        bind "Ctrl Alt Shift ," { SwitchToMode "RenameTab"; TabNameInput 0; }
 
-        bind "Ctrl Alt Shift q" { GoToTab 1; }
-        bind "Ctrl Alt Shift w" { GoToTab 2; }
-        bind "Ctrl Alt Shift f" { GoToTab 3; }
-        bind "Ctrl Alt Shift p" { GoToTab 4; }
-        bind "Ctrl Alt Shift b" { GoToTab 5; }
-        bind "Ctrl Alt Shift j" { GoToTab 6; }
-        bind "Ctrl Alt Shift l" { GoToTab 7; }
-        bind "Ctrl Alt Shift u" { GoToTab 8; }
-        bind "Ctrl Alt Shift y" { GoToTab 9; }
+        // Visit history, not tab order. Leave Ctrl-O and Ctrl-I to Neovim.
+        bind "Ctrl Alt Shift o" { Run "zellij-history" "back" { background true; }; }
+        bind "Ctrl Alt Shift i" { Run "zellij-history" "forward" { background true; }; }
+
+        bind "Ctrl Alt Shift l" "Ctrl Alt Shift Left"  { MoveTab "Left"; }
+        bind "Ctrl Alt Shift n" "Ctrl Alt Left"        { GoToPreviousTab; }
+        bind "Ctrl Alt Shift e" "Ctrl Alt Right"       { GoToNextTab; }
+        bind "Ctrl Alt Shift u" "Ctrl Alt Shift Right" { MoveTab "Right"; }
+
+        bind "Ctrl Alt Shift 1" { GoToTab 1; }
+        bind "Ctrl Alt Shift 2" { GoToTab 2; }
+        bind "Ctrl Alt Shift 3" { GoToTab 3; }
+        bind "Ctrl Alt Shift 4" { GoToTab 4; }
+        bind "Ctrl Alt Shift 5" { GoToTab 5; }
+        bind "Ctrl Alt Shift 6" { GoToTab 6; }
+        bind "Ctrl Alt Shift 7" { GoToTab 7; }
+        bind "Ctrl Alt Shift 8" { GoToTab 8; }
+        bind "Ctrl Alt Shift 9" { GoToTab 9; }
     }
 
     // Ctrl-a prefix. Zellij calls tmux windows "tabs".
