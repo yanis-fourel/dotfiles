@@ -57,7 +57,7 @@ vim.opt.cursorline = true
 vim.opt.scrolloff = 10
 
 vim.opt.title = true
-vim.opt.wrap = false
+vim.opt.wrap = true
 vim.opt.linebreak = true
 vim.opt.laststatus = 3
 vim.opt.colorcolumn = "80"

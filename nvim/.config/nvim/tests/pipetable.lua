@@ -40,6 +40,8 @@ local lines = {
 	"Below",
 }
 vim.fn.writefile(lines, vault .. "/table.md")
+vim.fn.writefile({ "No tables here" }, vault .. "/other.md")
+vim.cmd("set wrap")
 vim.cmd.edit(vault .. "/table.md")
 assert(vim.b.obsidian_buffer)
 vim.wo.relativenumber = true
@@ -52,6 +54,16 @@ local function press(keys, line, status)
 	assert(pipetable.status() == status, keys .. ": unexpected status " .. pipetable.status())
 	assert(vim.bo.modifiable == (status == ""), keys .. ": incorrect editability")
 end
+
+-- Leaving a table note with local nowrap must not change the next note's default.
+pipetable.refresh()
+assert(vim.wo.wrap and vim.go.wrap, "opening a table note should preserve wrap")
+press("]ow", 1, "")
+vim.cmd.edit(vault .. "/other.md")
+assert(vim.wo.wrap and vim.go.wrap, "]ow leaked into another note")
+vim.cmd("buffer #")
+pipetable.refresh()
+assert(not vim.wo.wrap and vim.go.wrap, "returning to the table note should preserve local nowrap")
 
 -- A table elsewhere in the note must not override window-local wrapping.
 vim.cmd("set nowrap")

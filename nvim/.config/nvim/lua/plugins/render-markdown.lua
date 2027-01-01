@@ -1,23 +1,19 @@
--- Pipetable runs the equivalent of :set nowrap on every refresh, even outside tables.
--- Preserve both the current buffer's setting and the window default for new buffers.
-local function preserve_wrap()
-	local manager = require("pipetable.manager")
-	local refresh = manager.refresh
-	manager.refresh = function(buf)
-		local win = manager.win_for(buf or vim.api.nvim_get_current_buf())
-		if not win then
+-- Pipetable uses :set (not :setlocal) on both refresh and buffer leave.
+-- Until it exposes an opt-out, exclude wrap from its private list before setup.
+local function exclude_wrap()
+	local init = require("pipetable.manager").init
+	local nups = type(init) == "function" and debug.getinfo(init, "u").nups or 0
+	for i = 1, nups do
+		local name, options = debug.getupvalue(init, i)
+		if name == "WO_NAMES" and vim.islist(options) then
+			local index = vim.fn.index(options, "wrap")
+			if index >= 0 then
+				table.remove(options, index + 1)
+			end
 			return
 		end
-		local global = { win = win, scope = "global" }
-		local wrap, default = vim.wo[win].wrap, vim.api.nvim_get_option_value("wrap", global)
-		refresh(buf)
-		if vim.wo[win].wrap ~= wrap then
-			vim.wo[win][0].wrap = wrap
-		end
-		if vim.api.nvim_get_option_value("wrap", global) ~= default then
-			vim.api.nvim_set_option_value("wrap", default, global)
-		end
 	end
+	vim.notify("Pipetable's window options changed; check Markdown wrapping", vim.log.levels.WARN)
 end
 
 -- Pipetable's arrow and hjkl mappings pass only a direction, ignoring the count.
@@ -77,8 +73,8 @@ return {
 			border = { style = "rows" },
 		},
 		config = function(_, opts)
+			exclude_wrap()
 			require("pipetable").setup(opts)
-			preserve_wrap()
 			enable_table_counts()
 		end,
 	},
