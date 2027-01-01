@@ -21,6 +21,8 @@ monitor("", "preferred")
 hl.on("hyprland.start", function()
 	for _, command in ipairs({
 		"qs -p ~/.config/quickshell",
+		-- Ghostty runs the CLI client; only the desktop app sends Zellij notifications.
+		"zellij terminal --background",
 		"systemctl --user start hyprpolkitagent",
 		"fcitx5",
 		"gammastep",
