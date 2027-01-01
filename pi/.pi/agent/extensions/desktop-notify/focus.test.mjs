@@ -30,6 +30,7 @@ function zellijFixture({ active, panes = ["terminal_0"], endpoints = ["30,zellij
   return {
     ...base,
     env: { ...base.env, ZELLIJ: "0", ZELLIJ_PANE_ID: "0", ZELLIJ_SESSION_ID: "abc123" },
+    read: async path => path === "/proc/31/cmdline" ? "zellij\0events\0--type\0tab_focused\0" : "zellij\0attach\0root\0",
     pid: 99, // Pi is a descendant of the server, not the viewing client.
     parents: async pid => new Set([pid, pid === 30 ? terminal.pid : browser.pid]),
     command: async (name, args) => {
@@ -53,4 +54,13 @@ test("detached Zellij", async () => assert.equal(await piFocused(zellijFixture({
 test("unidentified Zellij client is unknown", async () => assert.equal(await piFocused(zellijFixture({ endpoints: [] })), null));
 test("Zellij clients on different panes are ambiguous", async () => {
   assert.equal(await piFocused(zellijFixture({ panes: ["terminal_0", "terminal_1"] })), null);
+});
+
+test("Zellij history listener is not a second viewer", async () => {
+  const endpoints = ["30,zellij,5rw", "31,zellij,6rw"];
+  assert.equal(await piFocused(zellijFixture({ endpoints })), true);
+  assert.equal(await piFocused(zellijFixture({ endpoints, active: browser })), false);
+});
+test("unexplained extra Zellij clients remain ambiguous", async () => {
+  assert.equal(await piFocused(zellijFixture({ endpoints: ["30,zellij,5rw", "32,zellij,6rw"] })), null);
 });

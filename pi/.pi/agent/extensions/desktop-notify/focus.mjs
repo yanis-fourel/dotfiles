@@ -19,7 +19,7 @@ export async function ancestors(pid) {
   return result;
 }
 
-async function zellijViewers(env, command) {
+async function zellijViewers(env, command, read) {
   const output = await command("zellij", ["action", "list-clients"]);
   const [header, ...rows] = output.trim().split("\n");
   if (!header.includes("ZELLIJ_PANE_ID")) return null;
@@ -44,18 +44,23 @@ async function zellijViewers(env, command) {
       if (name === "zellij") pids.add(Number(pid));
     }
   }
+  // zellij-history subscribes to the socket but isn't a viewing client.
+  for (const pid of pids) {
+    const argv = await read(`/proc/${pid}/cmdline`, "utf8");
+    if (argv.split("\0", 2)[1] === "events") pids.delete(pid);
+  }
   return pids.size === panes.length ? [...pids] : null;
 }
 
 // null means focus could not be established. Never guess based on window title.
-export async function piFocused({ env = process.env, pid = process.pid, command = run, parents = ancestors } = {}) {
+export async function piFocused({ env = process.env, pid = process.pid, command = run, parents = ancestors, read = readFile } = {}) {
   try {
     if (!env.HYPRLAND_INSTANCE_SIGNATURE) return null;
     const windows = JSON.parse(await command("hyprctl", ["-j", "clients"]));
     const active = JSON.parse(await command("hyprctl", ["-j", "activewindow"]));
     const roots = [];
     if (env.ZELLIJ && env.ZELLIJ_PANE_ID) {
-      const viewers = await zellijViewers(env, command);
+      const viewers = await zellijViewers(env, command, read);
       if (viewers === null) return null;
       roots.push(...viewers);
     } else if (env.TMUX && env.TMUX_PANE) {

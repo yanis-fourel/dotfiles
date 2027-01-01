@@ -2,10 +2,12 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { piFocused, run } from "./focus.mjs";
 import { summarize, labels, messageText, escapeMarkup, oneLine } from "./summary.mjs";
 
-// Zellij already notifies us when Pi finishes.
 const notifyOnCompletion = false;
 
 export default function (pi: ExtensionAPI) {
+  // Zellij reports both completions and blocking dialogs via its desktop app.
+  if (process.env.ZELLIJ) return;
+
   let latest: any;
   let prompt = "";
   let generation = 0;
