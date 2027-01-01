@@ -7,7 +7,11 @@ return {
 	dependencies = {
 		"nvim-lua/plenary.nvim",
 		"nvim-telescope/telescope.nvim",
-		{ "esmuellert/codediff.nvim", cmd = "CodeDiff" },
+		{
+			"esmuellert/codediff.nvim",
+			cmd = "CodeDiff",
+			opts = { diff = { layout = "inline" } },
+		},
 	},
 	opts = { diff_viewer = "codediff" },
 }
