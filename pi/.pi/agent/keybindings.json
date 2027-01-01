@@ -1,5 +1,6 @@
 {
   "tui.altScreen.halfPageUp": "ctrl+u",
   "tui.altScreen.halfPageDown": "ctrl+d",
+  "app.model.cycleForward": [],
   "app.exit": []
 }
