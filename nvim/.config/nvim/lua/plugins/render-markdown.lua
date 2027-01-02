@@ -55,7 +55,14 @@ return {
 	{
 		"MeanderingProgrammer/render-markdown.nvim",
 		ft = "markdown",
-		dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-mini/mini.nvim" },
+		dependencies = {
+			"nvim-treesitter/nvim-treesitter",
+			"nvim-mini/mini.nvim",
+			{
+				"dpezto/obsidian-query.nvim",
+				opts = { picker = { backend = "telescope", style = "rich" } },
+			},
+		},
 		opts = {
 			-- Keep the bullet and center the icon in the three columns of [ ].
 			checkbox = { bullet = true, left_pad = 1 },
@@ -63,6 +70,13 @@ return {
 			pipe_table = { enabled = false },
 			win_options = { concealcursor = { rendered = "nvic" } },
 		},
+		config = function(_, opts)
+			opts.custom_handlers = {
+				markdown = require("obsidian-query").handler,
+				markdown_inline = require("obsidian-query.inline").handler,
+			}
+			require("render-markdown").setup(opts)
+		end,
 	},
 	{
 		"dominic-righthere/markdown-pipetable.nvim",

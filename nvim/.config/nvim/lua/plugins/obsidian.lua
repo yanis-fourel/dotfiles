@@ -52,6 +52,7 @@ return {
 	},
 	opts = {
 		legacy_commands = false,
+		cache = { enabled = true },
 		picker = { name = "telescope.nvim" },
 		workspaces = {
 			{ name = "ndara", path = "~/Sync/Obsidian/ndara" },
@@ -71,10 +72,12 @@ return {
 			end
 			return id
 		end,
+		templates = { folder = "templates" },
 		daily_notes = {
 			folder = "daily/",
 			date_format = "YYYY-MM-DD",
-			default_tags = { "daily" },
+			template = "Daily template.md",
+			default_tags = {}, -- Use only the tags from the template.
 		},
 	},
 }
