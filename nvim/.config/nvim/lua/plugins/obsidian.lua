@@ -21,6 +21,21 @@ local function note_keymaps()
 	end, "Previous Link")
 end
 
+local workspaces, seen = {}, {}
+local function add_vault(path)
+	local real = vim.uv.fs_realpath(path)
+	if real and not seen[real] then
+		seen[real] = true
+		table.insert(workspaces, { path = real })
+	end
+end
+
+-- Obsidian defaults to the first workspace when outside a vault.
+add_vault(vim.fn.expand("~/vault"))
+for _, config in ipairs(vim.fn.glob("~/Sync/Obsidian/*/.obsidian", true, true)) do
+	add_vault(vim.fs.dirname(config))
+end
+
 return {
 	"obsidian-nvim/obsidian.nvim",
 	version = "*",
@@ -54,10 +69,7 @@ return {
 		legacy_commands = false,
 		cache = { enabled = true },
 		picker = { name = "telescope.nvim" },
-		workspaces = {
-			{ name = "ndara", path = "~/Sync/Obsidian/ndara" },
-			{ name = "vault2027", path = "~/Sync/Obsidian/vault2027" },
-		},
+		workspaces = workspaces,
 		ui = { enable = false },
 		callbacks = { enter_note = note_keymaps },
 		checkbox = { order = { " ", "x" } },
