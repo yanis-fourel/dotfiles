@@ -145,6 +145,16 @@ alias gl="git log --oneline --graph --decorate"
 alias gla="git log --oneline --graph --decorate --all"
 alias gl1="git log --graph --oneline --decorate --first-parent"
 alias gs="git status"
+vgit() {
+    git -C "$HOME/Sync/Obsidian" --git-dir="$HOME/.local/share/obsidian.git" --work-tree=. "$@"
+}
+vdiff() (
+    cd "$HOME/Sync/Obsidian" || return 1
+    export GIT_DIR="$HOME/.local/share/obsidian.git"
+    export GIT_WORK_TREE="$PWD"
+    (( $# )) || set -- .
+    nvim +CodeDiff
+)
 alias fastclone="git clone --depth=1 --recurse-submodules --shallow-submodules "
 alias unpushed='git log --branches --not --remotes --no-walk --decorate --oneline'
 
@@ -160,6 +170,7 @@ alias dca="docker compose --profile '*'"
 alias nr="npm run"
 
 alias vi="nvim"
+alias vid="nvim +CodeDiff"
 alias ld="lazydocker"
 
 alias fuck="killall -9"
