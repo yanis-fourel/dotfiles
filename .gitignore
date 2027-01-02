@@ -1,8 +1,10 @@
 packer_compiled.lua
 nixhost
 
-# Fcitx5: generated layout cache and mutable runtime profile.
+# Fcitx5: generated cache, local defaults, and runtime state.
 /fcitx5/.config/fcitx5/conf/cached_layouts
+/fcitx5/.config/fcitx5/conf/hangul.conf
+/fcitx5/.config/fcitx5/conf/notifications.conf
 /fcitx5/.config/fcitx5/profile
 
 # Quickshell: Python bytecode and locally saved launcher commands.
@@ -10,6 +12,7 @@ nixhost
 /quickshell/**/*.py[cod]
 /quickshell/.config/quickshell/commands.json
 /quickshell/.config/quickshell/commands.json.tmp
+/quickshell/.config/quickshell/components/AgentProgress.qml
 
 # Icons: generated application icons, not cursor themes.
 /hyprcursor_themes/.local/share/icons/distrobox/
